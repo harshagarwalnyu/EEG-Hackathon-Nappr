@@ -142,7 +142,8 @@ const latestSnapshot = (sql: Sql) => sql`
 export async function hotelDetail(sql: Sql, ws: string, hotelId: string, guest = false): Promise<HotelDetailResponse> {
   const [hotel] = await sql`
     select id, name, address, latitude, longitude, market, brand, property_class, guest_rating, guest_rating_scale,
-      quality_state, quality_reason, provenance, research, updated_at
+      quality_state, quality_reason, provenance, updated_at,
+      ${guest ? sql`case when exists (select 1 from evidence e where e.workspace_id = ${ws} and e.hotel_id = ${hotelId} and e.provenance <> 'synthetic') then null else research end` : sql`research`} as research
     from hotels where workspace_id = ${ws} and id = ${hotelId}`;
   if (!hotel) throw new ApiError(404, 'not_found', 'Hotel not found in this workspace.', 'Return to Opportunities.');
   const [[lead], opportunities, listings, observations, evidence, contacts, alerts, runs, [pm], comparisons, lifecycle] = await Promise.all([
@@ -156,7 +157,7 @@ export async function hotelDetail(sql: Sql, ws: string, hotelId: string, guest =
         order by ro.service_date, ro.check_in_utc, s.code limit 300`,
     sql`select e.id, e.url, e.title, e.excerpt, e.observed_at, e.verification_state, e.provenance, s.code as source_code, e.run_id
         from evidence e left join sources s on s.id = e.source_id
-        where e.workspace_id = ${ws} and e.hotel_id = ${hotelId} order by e.observed_at desc limit 100`,
+        where e.workspace_id = ${ws} and e.hotel_id = ${hotelId} ${guest ? sql`and e.provenance = 'synthetic'` : sql``} order by e.observed_at desc limit 100`,
     sql`select id, name, title, email, linkedin_url, contact_route_url, verification_state, evidence_ids, origin, provenance, checked_at
         from contacts c where workspace_id = ${ws} and hotel_id = ${hotelId} ${guest ? sql`and ${guestMaySee(sql)}` : sql``} order by (name is not null) desc, checked_at desc`,
     sql`${alertSelect(sql)} where a.workspace_id = ${ws} and a.hotel_id = ${hotelId} order by a.created_at desc limit 50`,

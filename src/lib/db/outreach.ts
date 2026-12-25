@@ -11,9 +11,10 @@ import { recordEvent } from './pipeline';
 // Guests (demo visitors who are not signed in) may only see fictional contacts from the fixture research,
 // never a person entered by hand or found by live research.
 export const guestMaySee = (sql: Sql) => sql`(c.origin <> 'manual' and c.provenance = 'synthetic')`;
-// A draft can repeat its recipient's details, so its text is hidden together with the recipient.
+// A draft can repeat its recipient's details, so guests read it only when both text and recipient are known to be fictional.
+// A draft without a contact stays hidden: the contact may have been a real person who was removed.
 const DRAFT_SELECT = (sql: Sql, guest = false) => {
-  const hide = guest ? sql`(c.id is not null and not ${guestMaySee(sql)})` : sql`false`;
+  const hide = guest ? sql`(d.generated_by <> 'fixture' or not coalesce(${guestMaySee(sql)}, false))` : sql`false`;
   return sql`
   select d.id, d.lead_id, l.hotel_id, h.name as hotel_name, d.contact_id,
     case when ${hide} then null else c.name end as contact_name, case when ${hide} then null else c.email end as contact_email,

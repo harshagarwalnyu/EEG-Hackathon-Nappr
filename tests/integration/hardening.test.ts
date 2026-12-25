@@ -69,6 +69,24 @@ describe('guests do not see real people', () => {
   it('still shows fictional fixture contacts', async () => {
     expect((await withContact('research', 'synthetic')).guest).toContain('Hello Pat Realperson, pat@hotel.example');
   });
+  it('keeps a draft hidden after its contact is removed', async () => {
+    const t = await createTestWorkspace();
+    const { leadId } = await createTestLead(t);
+    await saveGeneratedDraft(t.sql, t.workspaceId, leadId, { subject: 'For Pat Realperson', body: 'Hello Pat Realperson', evidenceIds: [], contactId: null, generatedBy: 'fixture' });
+    expect(JSON.stringify(await listDrafts(t.sql, t.workspaceId, true))).not.toContain('Realperson');
+  });
+  it.each([['public', false], ['synthetic', true]] as const)('%s evidence and research facts visible to guests: %s', async (provenance, visible) => {
+    const t = await createTestWorkspace();
+    const { hotelId } = await createTestLead(t);
+    await t.sql`insert into evidence (workspace_id, hotel_id, url, title, excerpt, observed_at, verification_state, provenance)
+      values (${t.workspaceId}, ${hotelId}, 'https://hotel.example/team', 'Team', 'Pat Evidence runs sales', now(), 'sourced', ${provenance})`;
+    await t.sql`update hotels set research = ${t.sql.json({ note: 'Pat Research' })} where id = ${hotelId}`;
+    const read = async (guest: boolean) => JSON.stringify(await hotelDetail(t.sql, t.workspaceId, hotelId, guest));
+    expect(/Pat Evidence/.test(await read(true))).toBe(visible);
+    expect(/Pat Research/.test(await read(true))).toBe(visible);
+    expect(await read(false)).toContain('Pat Evidence');
+    expect(await read(false)).toContain('Pat Research');
+  });
   it('hides staff emails in the pipeline history', async () => {
     const t = await createTestWorkspace();
     const { hotelId, leadId } = await createTestLead(t);
