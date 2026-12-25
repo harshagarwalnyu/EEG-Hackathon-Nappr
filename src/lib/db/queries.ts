@@ -143,7 +143,7 @@ export async function hotelDetail(sql: Sql, ws: string, hotelId: string, guest =
   const [hotel] = await sql`
     select id, name, address, latitude, longitude, market, brand, property_class, guest_rating, guest_rating_scale,
       quality_state, quality_reason, provenance, updated_at,
-      ${guest ? sql`case when exists (select 1 from evidence e where e.workspace_id = ${ws} and e.hotel_id = ${hotelId} and e.provenance <> 'synthetic') then null else research end` : sql`research`} as research
+      ${guest ? sql`case when exists (select 1 from runs r where r.workspace_id = ${ws} and r.id::text = research->>'runId' and r.provider_mode = 'fixture') then research end` : sql`research`} as research
     from hotels where workspace_id = ${ws} and id = ${hotelId}`;
   if (!hotel) throw new ApiError(404, 'not_found', 'Hotel not found in this workspace.', 'Return to Opportunities.');
   const [[lead], opportunities, listings, observations, evidence, contacts, alerts, runs, [pm], comparisons, lifecycle] = await Promise.all([

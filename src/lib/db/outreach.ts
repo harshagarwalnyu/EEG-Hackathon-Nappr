@@ -79,9 +79,10 @@ async function staleOrMissing(sql: Sql, workspaceId: string, id: string): Promis
 }
 
 // Each transition is one conditional UPDATE on (id, revision): concurrent edit/approve cannot both win.
+// An edit can add real names, so the text stops being 'fixture' text and guests can no longer read it.
 export async function editDraft(sql: Sql, workspaceId: string, id: string, v: { subject: string; body: string; expectedRevision: number }) {
   const [row] = await sql`
-    update outreach_drafts set subject = ${v.subject}, body = ${v.body}, revision = revision + 1, status = 'draft',
+    update outreach_drafts set subject = ${v.subject}, body = ${v.body}, generated_by = 'llm', revision = revision + 1, status = 'draft',
       approved_by = null, approved_at = null, approved_revision = null, updated_at = now()
     where workspace_id = ${workspaceId} and id = ${id} and revision = ${v.expectedRevision} returning id`;
   if (!row) await staleOrMissing(sql, workspaceId, id);

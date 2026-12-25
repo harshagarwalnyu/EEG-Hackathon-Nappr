@@ -1,6 +1,6 @@
 // Regression tests for the security-review fixes that live in the database.
 import { describe, expect, it } from 'vitest';
-import { approveDraft, exportApproved, listDrafts, reserveGeneration, saveGeneratedDraft } from '../../src/lib/db/outreach';
+import { approveDraft, editDraft, exportApproved, listDrafts, reserveGeneration, saveGeneratedDraft } from '../../src/lib/db/outreach';
 import { hotelLifecycle, pipelineOverview, transitionStage } from '../../src/lib/db/pipeline';
 import { hotelDetail } from '../../src/lib/db/queries';
 import { createRun } from '../../src/lib/jobs/queue';
@@ -75,17 +75,38 @@ describe('guests do not see real people', () => {
     await saveGeneratedDraft(t.sql, t.workspaceId, leadId, { subject: 'For Pat Realperson', body: 'Hello Pat Realperson', evidenceIds: [], contactId: null, generatedBy: 'fixture' });
     expect(JSON.stringify(await listDrafts(t.sql, t.workspaceId, true))).not.toContain('Realperson');
   });
-  it.each([['public', false], ['synthetic', true]] as const)('%s evidence and research facts visible to guests: %s', async (provenance, visible) => {
+  it('hides a fixture draft once a member edits it', async () => {
+    const t = await createTestWorkspace();
+    const { hotelId, leadId } = await createTestLead(t);
+    const [c] = await t.sql`insert into contacts (workspace_id, hotel_id, name, origin, provenance, dedupe_key)
+      values (${t.workspaceId}, ${hotelId}, 'Fictional Fran', 'research', 'synthetic', 'k') returning id`;
+    const g = { subject: 'Hello', body: 'Fixture text', evidenceIds: [], contactId: c.id, generatedBy: 'fixture' as const };
+    const d = await saveGeneratedDraft(t.sql, t.workspaceId, leadId, g);
+    const guest = async () => JSON.stringify(await listDrafts(t.sql, t.workspaceId, true));
+    expect(await guest()).toContain('Fixture text');
+    await editDraft(t.sql, t.workspaceId, d.id, { subject: 'Hello', body: 'Ask for Pat Realperson', expectedRevision: 1 });
+    expect(await guest()).not.toContain('Realperson');
+    await saveGeneratedDraft(t.sql, t.workspaceId, leadId, g);
+    expect(await guest()).toContain('Fixture text');
+  });
+  it.each([['live', false], ['fixture', true], [null, false]] as const)('research from a %s run visible to guests: %s', async (mode, visible) => {
+    const t = await createTestWorkspace();
+    const { hotelId } = await createTestLead(t);
+    const run = await createRun(t.sql, { workspaceId: t.workspaceId, jobType: 'research', scope: { hotelId }, requestedBy: t.userId });
+    await t.sql`update runs set provider_mode = ${mode} where id = ${run.id}`;
+    await t.sql`update hotels set research = ${t.sql.json({ note: 'Pat Research', runId: run.id })} where id = ${hotelId}`;
+    const read = async (guest: boolean) => JSON.stringify(await hotelDetail(t.sql, t.workspaceId, hotelId, guest));
+    expect((await read(true)).includes('Pat Research')).toBe(visible);
+    expect(await read(false)).toContain('Pat Research');
+  });
+  it.each([['public', false], ['synthetic', true]] as const)('%s evidence visible to guests: %s', async (provenance, visible) => {
     const t = await createTestWorkspace();
     const { hotelId } = await createTestLead(t);
     await t.sql`insert into evidence (workspace_id, hotel_id, url, title, excerpt, observed_at, verification_state, provenance)
       values (${t.workspaceId}, ${hotelId}, 'https://hotel.example/team', 'Team', 'Pat Evidence runs sales', now(), 'sourced', ${provenance})`;
-    await t.sql`update hotels set research = ${t.sql.json({ note: 'Pat Research' })} where id = ${hotelId}`;
     const read = async (guest: boolean) => JSON.stringify(await hotelDetail(t.sql, t.workspaceId, hotelId, guest));
     expect(/Pat Evidence/.test(await read(true))).toBe(visible);
-    expect(/Pat Research/.test(await read(true))).toBe(visible);
     expect(await read(false)).toContain('Pat Evidence');
-    expect(await read(false)).toContain('Pat Research');
   });
   it('hides staff emails in the pipeline history', async () => {
     const t = await createTestWorkspace();
