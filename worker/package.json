@@ -1,0 +1,6 @@
+{
+  "name": "nappr-worker",
+  "private": true,
+  "type": "module",
+  "description": "The worker site's Netlify package directory (Netlify Server). Dependencies live in the root package.json. \"type\": \"module\" keeps the server bundle ESM, which the entry's import.meta.dirname needs."
+}

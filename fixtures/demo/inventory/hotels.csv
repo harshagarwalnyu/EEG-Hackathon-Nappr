@@ -1,0 +1,10 @@
+hotel_id,name,address,city,state,zip,latitude,longitude,star_rating,guest_rating,rating_scale,platform
+SYN-1001,Harborlight Hotel Times Square,9001 W 44th St,New York,NY,10036,40.7579,-73.9862,4,8.6,10,hotelsbyday
+SYN-1002,Meridian Court Hotel,9040 W 52nd St,New York,NY,10019,40.7625,-73.9825,3.5,8.1,10,hotelsbyday
+SYN-1003,Lumen House Hotel Midtown East,9210 E 48th St,New York,NY,10017,40.7549,-73.9712,4,8.4,10,hotelsbyday
+SYN-1004,Pennline Suites,9300 W 33rd St,New York,NY,10001,40.7511,-73.9948,3,7.9,10,hotelsbyday
+SYN-1005,Wallcrest Hotel,9075 Wall St,New York,NY,10005,40.7066,-74.0092,4.5,9,10,hotelsbyday
+SYN-1006,Jetway Garden Inn JFK,9144 Rockaway Blvd,Jamaica,NY,11434,40.6655,-73.7802,3,7.8,10,byhours
+SYN-1007,Flushing Bay Hotel LGA,9102 Ditmars Blvd,East Elmhurst,NY,11369,40.7702,-73.8651,3.5,8.2,10,hotelsbyday
+SYN-1008,,9600 Invalid Row St,New York,NY,10001,,,3,8,10,hotelsbyday
+SYN-1009,Synthetic Invalid Coordinates Hotel,9601 Invalid Row St,New York,NY,10001,north,west,3,8,10,hotelsbyday

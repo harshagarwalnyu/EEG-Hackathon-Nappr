@@ -1,0 +1,19 @@
+{
+  "_note": "SYNTHETIC. Research profiles for the fictional hotels in ../universe.json, used by the fixture research provider and fixture LLM in demo mode and tests. Every person, email, URL and statement is invented; people are named '(synthetic)' and all domains end in .example. Nothing is derived from Nappr data or real properties.",
+  "profiles": {
+    "harborlight": { "slug": "harborlight-timessquare", "nearby": "Times Square and the Theater District", "dayUse": "listed", "access": "local", "contact": { "name": "Alex Sample (synthetic)", "title": "General Manager", "email": "alex.sample@harborlight-timessquare.example" } },
+    "calloway": { "slug": "calloway-midtown", "nearby": "Grand Central Terminal", "dayUse": "direct", "access": "local", "contact": { "name": "Jordan Placeholder (synthetic)", "title": "Director of Sales", "email": "jordan.placeholder@calloway-midtown.example" } },
+    "meridian": { "slug": "meridian-court", "nearby": "Rockefeller Center and Midtown offices", "dayUse": "listed", "access": "local", "contact": null },
+    "lumen_east": { "slug": "lumenhouse-midtown-east", "nearby": "the United Nations and Grand Central Terminal", "dayUse": "unknown", "access": "centralized", "contact": null },
+    "lumen_west": { "slug": "lumenhouse-midtown-west", "nearby": "the Javits Center and Hudson Yards", "dayUse": "listed", "access": "centralized", "contact": null },
+    "pennline": { "slug": "pennline-suites", "nearby": "Penn Station and Madison Square Garden", "dayUse": "listed", "access": "local", "contact": { "name": "Casey Example (synthetic)", "title": "General Manager", "email": "casey.example@pennline-suites.example" } },
+    "alder": { "slug": "alder-pennplaza", "nearby": "Penn Station and Moynihan Train Hall", "dayUse": "direct", "access": "local", "contact": { "name": "Riley Testcase (synthetic)", "title": "Director of Revenue Management", "email": "riley.testcase@alder-pennplaza.example" } },
+    "wallcrest": { "slug": "wallcrest-hotel", "nearby": "the New York Stock Exchange and Wall Street offices", "dayUse": "listed", "access": "local", "contact": { "name": "Morgan Demo (synthetic)", "title": "General Manager", "email": "morgan.demo@wallcrest-hotel.example" } },
+    "battery_quay": { "slug": "battery-quay", "nearby": "the World Trade Center and Battery Park", "dayUse": "direct", "access": "local", "contact": null },
+    "jetway": { "slug": "jetway-garden-jfk", "nearby": "JFK Airport terminals via the AirTrain", "dayUse": "listed", "access": "local", "contact": { "name": "Taylor Fixture (synthetic)", "title": "Director of Sales", "email": "taylor.fixture@jetway-garden-jfk.example" } },
+    "runway4": { "slug": "runway4-suites", "nearby": "JFK Airport and the Van Wyck Expressway", "dayUse": "indirect", "access": "local", "contact": null },
+    "flushing_bay": { "slug": "flushing-bay-lga", "nearby": "LaGuardia Airport terminals", "dayUse": "indirect", "access": "local", "contact": { "name": "Sam Mockdata (synthetic)", "title": "General Manager", "email": "sam.mockdata@flushing-bay-lga.example" } },
+    "astoria_landing": { "slug": "astoria-landing", "nearby": "LaGuardia Airport and Citi Field", "dayUse": "listed", "access": "local", "contact": null },
+    "starlite": { "slug": "starlite-motor-motel", "nearby": "the JFK cargo area", "dayUse": "listed", "access": "local", "contact": null }
+  }
+}

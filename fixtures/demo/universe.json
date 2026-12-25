@@ -1,0 +1,26 @@
+{
+  "_note": "SYNTHETIC. Every hotel, address, person and URL here is fictional and was invented for the demo. Nothing is derived from Nappr data or from real properties. Coordinates are placed near real NYC demand centers only so market assignment can be exercised.",
+  "hotels": [
+    { "key": "harborlight", "name": "Harborlight Hotel Times Square", "address": "9001 W 44th St, New York, NY 10036", "lat": 40.7579, "lng": -73.9862, "market": "midtown", "class": 4, "rating": 8.6, "ratingScale": 10, "brand": null, "inSuppliedInventory": true, "competitors": ["dayuse"] },
+    { "key": "calloway", "name": "The Calloway Midtown", "address": "9120 Lexington Ave, New York, NY 10017", "lat": 40.7531, "lng": -73.9758, "market": "midtown", "class": 4, "rating": 8.9, "ratingScale": 10, "brand": null, "inSuppliedInventory": false, "competitors": ["dayuse", "direct_site"] },
+    { "key": "meridian", "name": "Meridian Court Hotel", "address": "9040 W 52nd St, New York, NY 10019", "lat": 40.7625, "lng": -73.9825, "market": "midtown", "class": 3.5, "rating": 8.1, "ratingScale": 10, "brand": null, "inSuppliedInventory": true, "competitors": ["hotelsbyday"] },
+    { "key": "lumen_east", "name": "Lumen House Hotel Midtown East", "address": "9210 E 48th St, New York, NY 10017", "lat": 40.7549, "lng": -73.9712, "market": "midtown", "class": 4, "rating": 8.4, "ratingScale": 10, "brand": "Lumen House", "inSuppliedInventory": true, "competitors": [] },
+    { "key": "lumen_west", "name": "Lumen House Hotel Midtown West", "address": "9455 W 47th St, New York, NY 10036", "lat": 40.7612, "lng": -73.9921, "market": "midtown", "class": 4, "rating": 8.2, "ratingScale": 10, "brand": "Lumen House", "inSuppliedInventory": false, "competitors": ["dayuse"] },
+    { "key": "pennline", "name": "Pennline Suites", "address": "9300 W 33rd St, New York, NY 10001", "lat": 40.7511, "lng": -73.9948, "market": "penn_station", "class": 3, "rating": 7.9, "ratingScale": 10, "brand": null, "inSuppliedInventory": true, "competitors": ["dayuse"] },
+    { "key": "alder", "name": "The Alder at Penn Plaza", "address": "9007 Seventh Ave, New York, NY 10001", "lat": 40.7499, "lng": -73.9921, "market": "penn_station", "class": 4, "rating": 8.7, "ratingScale": 10, "brand": null, "inSuppliedInventory": false, "competitors": ["dayuse", "hotelsbyday"] },
+    { "key": "wallcrest", "name": "Wallcrest Hotel", "address": "9075 Wall St, New York, NY 10005", "lat": 40.7066, "lng": -74.0092, "market": "financial_district", "class": 4.5, "rating": 9.0, "ratingScale": 10, "brand": null, "inSuppliedInventory": true, "competitors": ["dayuse"] },
+    { "key": "battery_quay", "name": "The Battery Quay Hotel", "address": "9018 Greenwich St, New York, NY 10006", "lat": 40.7089, "lng": -74.0138, "market": "financial_district", "class": 4, "rating": 8.5, "ratingScale": 10, "brand": null, "inSuppliedInventory": false, "competitors": ["direct_site"] },
+    { "key": "jetway", "name": "Jetway Garden Inn JFK", "address": "9144 Rockaway Blvd, Jamaica, NY 11434", "lat": 40.6655, "lng": -73.7802, "market": "jfk", "class": 3, "rating": 7.8, "ratingScale": 10, "brand": null, "inSuppliedInventory": true, "competitors": ["dayuse"] },
+    { "key": "runway4", "name": "Runway 4 Suites JFK", "address": "9310 Baisley Blvd, Jamaica, NY 11434", "lat": 40.6702, "lng": -73.7731, "market": "jfk", "class": 3.5, "rating": 8.0, "ratingScale": 10, "brand": null, "inSuppliedInventory": false, "competitors": ["dayuse"] },
+    { "key": "flushing_bay", "name": "Flushing Bay Hotel LGA", "address": "9102 Ditmars Blvd, East Elmhurst, NY 11369", "lat": 40.7702, "lng": -73.8651, "market": "laguardia", "class": 3.5, "rating": 8.2, "ratingScale": 10, "brand": null, "inSuppliedInventory": true, "competitors": [] },
+    { "key": "astoria_landing", "name": "Astoria Landing Hotel", "address": "9225 Astoria Blvd, East Elmhurst, NY 11369", "lat": 40.7655, "lng": -73.8802, "market": "laguardia", "class": 3, "rating": 7.7, "ratingScale": 10, "brand": null, "inSuppliedInventory": false, "competitors": ["hotelsbyday"] },
+    { "key": "starlite", "name": "Starlite Motor Motel", "address": "9500 Conduit Ave, Jamaica, NY 11434", "lat": 40.6661, "lng": -73.7905, "market": "jfk", "class": 1.5, "rating": 4.9, "ratingScale": 10, "brand": null, "inSuppliedInventory": false, "competitors": ["dayuse"], "_expect": "excluded by quality screen (motel)" }
+  ],
+  "matchingCases": [
+    { "incoming": "Harborlight Hotel - Times Square", "address": "9001 West 44th Street, New York, NY", "expect": "auto-match harborlight (same address, strong name)" },
+    { "incoming": "Calloway Hotel Midtown", "address": null, "expect": "review (fuzzy name, no address) vs calloway" },
+    { "incoming": "Lumen House Hotel Midtown West", "address": "9455 W 47th St, New York, NY 10036", "expect": "must NOT merge into lumen_east (same brand, different address)" },
+    { "incoming": "Meridian Court", "address": "9040 W 52 St, New York", "expect": "auto-match or review vs meridian, never a different hotel" },
+    { "incoming": "Pennline Suites", "address": "9999 W 31st St, New York, NY 10001", "expect": "review (same name, conflicting address)" }
+  ]
+}

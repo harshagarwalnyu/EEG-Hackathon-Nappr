@@ -1,0 +1,19 @@
+# Second Netlify site: the job worker, running on Netlify Server (netlify/server/index.ts).
+# In the Netlify UI set this site's Package directory to "worker" and leave Base directory
+# empty, so dependencies install at the repo root. Paths here are relative to the repo root.
+# It is a separate site because the Next.js adapter claims every path on the app site.
+[build]
+  command = "echo 'worker site: nothing to build'"
+  # Never publish the repo root: only this folder is served as static files.
+  publish = "worker/public"
+
+[functions]
+  # Keep the app site's netlify/functions (resolved from the repo root) out of this site.
+  directory = "worker/netlify/functions"
+
+[build.environment]
+  # Netlify Server requires Node 24 or later; the deploy fails on anything earlier.
+  NODE_VERSION = "24"
+  # The repo root is a Next.js app, so Netlify adds its Next.js adapter to this site too.
+  # This is the adapter's own off switch; without it the build fails looking for .next output.
+  NETLIFY_NEXT_PLUGIN_SKIP = "true"

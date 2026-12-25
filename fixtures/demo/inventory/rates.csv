@@ -1,0 +1,58 @@
+hotel_id,product_category,room_type,check_in,check_out,price,currency,availability,fee_basis
+SYN-1001,leisure,Standard King,2026-12-12T15:00:00Z,2026-12-12T21:00:00Z,139.00,USD,available,all_in
+SYN-1001,leisure,Standard King,2026-12-13T15:00:00Z,2026-12-13T21:00:00Z,139.00,USD,available,all_in
+SYN-1001,leisure,Standard King,2026-12-14T15:00:00Z,2026-12-14T21:00:00Z,139.00,USD,available,all_in
+SYN-1001,leisure,Standard King,2026-12-15T15:00:00Z,2026-12-15T21:00:00Z,139.00,USD,available,all_in
+SYN-1001,leisure,Standard King,2026-12-16T15:00:00Z,2026-12-16T21:00:00Z,139.00,USD,available,all_in
+SYN-1001,leisure,Standard King,2026-12-17T15:00:00Z,2026-12-17T21:00:00Z,139.00,USD,available,all_in
+SYN-1001,leisure,Standard King,2026-12-18T15:00:00Z,2026-12-18T21:00:00Z,139.00,USD,available,all_in
+SYN-1002,leisure,Standard King,2026-12-12T15:00:00Z,2026-12-12T21:00:00Z,119.00,USD,available,all_in
+SYN-1002,leisure,Standard King,2026-12-13T15:00:00Z,2026-12-13T21:00:00Z,119.00,USD,available,all_in
+SYN-1002,leisure,Standard King,2026-12-14T15:00:00Z,2026-12-14T21:00:00Z,119.00,USD,available,all_in
+SYN-1002,leisure,Standard King,2026-12-15T15:00:00Z,2026-12-15T21:00:00Z,119.00,USD,available,all_in
+SYN-1002,leisure,Standard King,2026-12-16T15:00:00Z,2026-12-16T21:00:00Z,119.00,USD,available,all_in
+SYN-1002,leisure,Standard King,2026-12-17T15:00:00Z,2026-12-17T21:00:00Z,119.00,USD,available,all_in
+SYN-1002,leisure,Standard King,2026-12-18T15:00:00Z,2026-12-18T21:00:00Z,119.00,USD,available,all_in
+SYN-1003,leisure,Standard King,2026-12-12T15:00:00Z,2026-12-12T21:00:00Z,159.00,USD,available,all_in
+SYN-1003,leisure,Standard King,2026-12-13T15:00:00Z,2026-12-13T21:00:00Z,159.00,USD,available,all_in
+SYN-1003,leisure,Standard King,2026-12-14T15:00:00Z,2026-12-14T21:00:00Z,159.00,USD,available,all_in
+SYN-1003,leisure,Standard King,2026-12-15T15:00:00Z,2026-12-15T21:00:00Z,159.00,USD,available,all_in
+SYN-1003,leisure,Standard King,2026-12-16T15:00:00Z,2026-12-16T21:00:00Z,159.00,USD,available,all_in
+SYN-1003,leisure,Standard King,2026-12-17T15:00:00Z,2026-12-17T21:00:00Z,159.00,USD,available,all_in
+SYN-1003,leisure,Standard King,2026-12-18T15:00:00Z,2026-12-18T21:00:00Z,159.00,USD,available,all_in
+SYN-1004,leisure,Standard King,2026-12-12T15:00:00Z,2026-12-12T21:00:00Z,99.00,USD,available,all_in
+SYN-1004,leisure,Standard King,2026-12-13T15:00:00Z,2026-12-13T21:00:00Z,99.00,USD,available,all_in
+SYN-1004,leisure,Standard King,2026-12-14T15:00:00Z,2026-12-14T21:00:00Z,99.00,USD,available,all_in
+SYN-1004,leisure,Standard King,2026-12-15T15:00:00Z,2026-12-15T21:00:00Z,99.00,USD,available,all_in
+SYN-1004,leisure,Standard King,2026-12-16T15:00:00Z,2026-12-16T21:00:00Z,99.00,USD,available,all_in
+SYN-1004,leisure,Standard King,2026-12-17T15:00:00Z,2026-12-17T21:00:00Z,99.00,USD,available,all_in
+SYN-1004,leisure,Standard King,2026-12-18T15:00:00Z,2026-12-18T21:00:00Z,,USD,unavailable,all_in
+SYN-1005,leisure,Standard King,2026-12-14T15:00:00Z,2026-12-14T21:00:00Z,189.00,USD,available,all_in
+SYN-1005,leisure,Standard King,2026-12-15T15:00:00Z,2026-12-15T21:00:00Z,189.00,USD,available,all_in
+SYN-1005,leisure,Standard King,2026-12-16T15:00:00Z,2026-12-16T21:00:00Z,189.00,USD,available,all_in
+SYN-1005,leisure,Standard King,2026-12-17T15:00:00Z,2026-12-17T21:00:00Z,189.00,USD,available,all_in
+SYN-1005,leisure,Standard King,2026-12-18T15:00:00Z,2026-12-18T21:00:00Z,189.00,USD,available,all_in
+SYN-1006,leisure,Standard King,2026-12-12T14:00:00Z,2026-12-12T20:00:00Z,79.00,USD,available,all_in
+SYN-1006,leisure,Standard King,2026-12-13T14:00:00Z,2026-12-13T20:00:00Z,79.00,USD,available,all_in
+SYN-1006,leisure,Standard King,2026-12-14T14:00:00Z,2026-12-14T20:00:00Z,79.00,USD,available,all_in
+SYN-1006,leisure,Standard King,2026-12-15T14:00:00Z,2026-12-15T20:00:00Z,79.00,USD,available,all_in
+SYN-1006,leisure,Standard King,2026-12-16T14:00:00Z,2026-12-16T20:00:00Z,79.00,USD,available,all_in
+SYN-1006,leisure,Standard King,2026-12-17T14:00:00Z,2026-12-17T20:00:00Z,79.00,USD,available,all_in
+SYN-1006,leisure,Standard King,2026-12-18T14:00:00Z,2026-12-18T20:00:00Z,79.00,USD,available,all_in
+SYN-1007,leisure,Standard King,2026-12-12T15:00:00Z,2026-12-12T21:00:00Z,89.00,USD,available,all_in
+SYN-1007,leisure,Standard King,2026-12-13T15:00:00Z,2026-12-13T21:00:00Z,89.00,USD,available,all_in
+SYN-1007,leisure,Standard King,2026-12-14T15:00:00Z,2026-12-14T21:00:00Z,89.00,USD,available,all_in
+SYN-1007,leisure,Standard King,2026-12-15T15:00:00Z,2026-12-15T21:00:00Z,89.00,USD,available,all_in
+SYN-1007,leisure,Standard King,2026-12-16T15:00:00Z,2026-12-16T21:00:00Z,89.00,USD,available,all_in
+SYN-1007,leisure,Standard King,2026-12-17T15:00:00Z,2026-12-17T21:00:00Z,89.00,USD,available,all_in
+SYN-1007,leisure,Standard King,2026-12-18T15:00:00Z,2026-12-18T21:00:00Z,89.00,USD,available,all_in
+SYN-1001,leisure,Standard King,2026-12-14T17:00:00Z,2026-12-14T23:00:00Z,149.00,USD,available,all_in
+SYN-1001,leisure,Standard King,2026-12-15T17:00:00Z,2026-12-15T23:00:00Z,149.00,USD,available,all_in
+SYN-1001,business,Meeting Day Room,2026-12-14T14:00:00Z,2026-12-14T22:00:00Z,199.00,USD,available,all_in
+SYN-1005,business,Meeting Day Room,2026-12-15T14:00:00Z,2026-12-15T22:00:00Z,249.00,USD,available,all_in
+SYN-1002,business,Meeting Day Room,2026-12-16T14:00:00Z,2026-12-16T22:00:00Z,179.00,USD,available,all_in
+SYN-1001,leisure,Standard King,2026-12-15 25:99:00,2026-12-15T21:00:00Z,139.00,USD,available,all_in
+SYN-9999,leisure,Standard King,2026-12-15T15:00:00Z,2026-12-15T21:00:00Z,129.00,USD,available,all_in
+SYN-1002,leisure,Standard King,2026-12-17T17:00:00Z,2026-12-17T23:00:00Z,110.00,EUR,available,all_in
+SYN-1003,leisure,Standard King,2026-12-17T17:00:00Z,2026-12-17T23:00:00Z,-5,USD,available,all_in
+SYN-1001,leisure,Standard King,2026-12-12T15:00:00Z,2026-12-12T21:00:00Z,139.00,USD,available,all_in

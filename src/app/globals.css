@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+/*
+  Direction (unslop): exact, evidence-first, a little warm. World: a front-desk ledger in
+  daylight. One warm-neutral ramp for every surface, three text roles, ONE accent (the design
+  system's coral, darkened so white-on-accent and accent-on-surface pass 4.5:1). Semantic
+  colors only carry meaning. Signature detail: the day strip (see .daystrip). 4px grid,
+  weights 400/500, sentence case, tabular figures, no gradients/glows/looping motion.
+*/
+@theme {
+  --color-canvas: #faf9f5;
+  --color-surface: #ffffff;
+  --color-raised: #f3f1ec;
+  --color-hairline: rgb(28 27 25 / 0.1);
+  --color-ink: #1c1b19;
+  --color-body: #55524c;
+  --color-muted: #6f6b64;
+  --color-accent: #a9583e;
+  --color-accent-press: #8f4832;
+  --color-accent-tint: #f5ebe6;
+  --color-ok: #2c6e3f;
+  --color-warn: #8a6100;
+  --color-err: #a83232;
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Tiempos Headline", Newsreader, Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html, body { height: 100%; }
+body {
+  background: var(--color-canvas);
+  color: var(--color-body);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+b, strong { font-weight: 500; color: var(--color-ink); }
+h1, h2, h3 { color: var(--color-ink); }
+a { color: var(--color-accent); text-underline-offset: 2px; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
+
+@layer components {
+  .page-title { font-family: var(--font-serif); font-size: 28px; line-height: 32px; font-weight: 400; }
+  .section-title { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--color-ink); }
+  .card { background: var(--color-surface); border: 1px solid var(--color-hairline); border-radius: 12px; padding: 16px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--color-hairline);
+    background: var(--color-surface); color: var(--color-ink); font-weight: 500; font-size: 13px; line-height: 1;
+    cursor: pointer; white-space: nowrap; text-decoration: none;
+    transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn:hover { background: var(--color-raised); text-decoration: none; }
+  .btn-primary { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+  .btn-primary:hover { background: var(--color-accent-press); border-color: var(--color-accent-press); }
+  .btn:disabled, .btn[aria-disabled="true"] { background: var(--color-raised); border-color: var(--color-hairline); color: var(--color-muted); cursor: not-allowed; }
+  .input {
+    height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--color-hairline);
+    background: var(--color-surface); color: var(--color-ink); font-size: 13px; max-width: 100%;
+  }
+  textarea.input { height: auto; padding: 8px; line-height: 20px; }
+  .input:focus { border-color: var(--color-accent); }
+  .field-label { display: block; font-size: 12px; line-height: 16px; color: var(--color-muted); margin-bottom: 4px; }
+
+  /* Status text: a small dot carries the meaning, the label stays ink on a quiet surface. */
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 6px;
+    font-size: 12px; line-height: 16px; background: var(--color-raised); color: var(--color-ink); white-space: nowrap;
+  }
+  .chip-plain { background: transparent; border: 1px solid var(--color-hairline); color: var(--color-body); }
+  .chip-ok::before, .chip-warn::before, .chip-err::before, .chip-synthetic::before {
+    content: ""; width: 6px; height: 6px; border-radius: 9999px; background: currentColor; flex: none;
+  }
+  .chip-ok::before { color: var(--color-ok); }
+  .chip-warn::before, .chip-synthetic::before { color: #c98a00; }
+  .chip-err::before { color: var(--color-err); }
+  .chip-synthetic { background: transparent; border: 1px solid var(--color-hairline); font-weight: 500; }
+
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th { text-align: left; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--color-muted); padding: 8px 12px; white-space: nowrap; }
+  .tbl td { padding: 8px 12px; border-top: 1px solid var(--color-hairline); vertical-align: top; }
+  .tbl td.num, .tbl th.num { text-align: right; }
+  .tbl tbody tr:hover { background: var(--color-canvas); }
+
+  .note { border: 1px solid var(--color-hairline); background: var(--color-raised); border-radius: 8px; padding: 8px 12px; font-size: 13px; color: var(--color-body); }
+  .note-warn { border-left: 4px solid #c98a00; }
+  .note-err { border-left: 4px solid var(--color-err); color: var(--color-ink); }
+  .meta { font-family: var(--font-mono); font-size: 12px; line-height: 16px; color: var(--color-muted); }
+
+  /* Signature: a day-use time block drawn on a 6am–midnight strip (New York time). */
+  .daystrip { position: relative; display: block; width: 96px; height: 8px; border-radius: 4px; background: var(--color-raised); }
+  .daystrip > i { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--color-ink); }
+  .daystrip-accent > i { background: var(--color-accent); }
+
+  /* Evidence-weighted score bar (hotel page moment). */
+  .scorebar { display: block; height: 8px; border-radius: 4px; background: var(--color-raised); overflow: hidden; }
+  .scorebar > i { display: block; height: 100%; border-radius: 4px; background: var(--color-ink); }
+}

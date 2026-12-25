@@ -1,0 +1,16 @@
+# Next.js on Netlify. The Next.js adapter (@netlify/plugin-nextjs / OpenNext) is
+# auto-installed by Netlify; do not pin it here.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  # Synthetic demo fixtures read at runtime by the worker (never private data).
+  included_files = ["fixtures/demo/**"]
+  # The Postgres driver is loaded from node_modules rather than bundled.
+  external_node_modules = ["postgres"]

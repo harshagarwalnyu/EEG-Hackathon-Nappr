@@ -1,0 +1,6 @@
+source_code,observed_at,hotel_name,address,latitude,longitude,external_hotel_id,platform,product_type,source_url,brand,hotel_class,guest_rating,guest_rating_scale,market,service_date,check_in_utc,check_out_utc,room_category,fee_basis,price_usd,currency,availability
+dayuse,2026-12-13T14:00:00Z,Harborlight Hotel - Times Square,"9001 West 44th Street, New York, NY",,,,dayuse,day_room,,,4,8.6,10,,2026-12-14,2026-12-14T15:00:00Z,2026-12-14T21:00:00Z,Standard King,all_in,89.00,USD,available
+dayuse,2026-12-13T14:00:00Z,Harborlight Hotel - Times Square,"9001 West 44th Street, New York, NY",,,,dayuse,day_room,,,4,8.6,10,,2026-12-15,2026-12-15T15:00:00Z,2026-12-15T21:00:00Z,Standard King,all_in,129.00,USD,available
+dayuse,2026-12-13T14:00:00Z,Wallcrest Hotel,"9075 Wall St, New York, NY 10005",,,,dayuse,day_room,,,4.5,9,10,,2026-12-14,2026-12-14T15:00:00Z,2026-12-14T21:00:00Z,Standard King,all_in,169.00,USD,available
+dayuse,2026-12-13T14:00:00Z,Wallcrest Hotel,"9075 Wall St, New York, NY 10005",,,,dayuse,day_room,,,4.5,9,10,,2026-12-15,2026-12-15T15:00:00Z,2026-12-15T21:00:00Z,Standard King,all_in,169.00,USD,available
+dayuse,2026-12-13T14:00:00Z,Wallcrest Hotel,"9075 Wall St, New York, NY 10005",,,,dayuse,day_room,,,4.5,9,10,,2026-12-16,2026-12-16T15:00:00Z,2026-12-16T21:00:00Z,Standard King,all_in,169.00,USD,available
