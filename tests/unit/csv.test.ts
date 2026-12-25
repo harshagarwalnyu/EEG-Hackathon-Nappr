@@ -16,6 +16,11 @@ describe('csv', () => {
     expect(() => parseCsv('name,address\nA,"100 Main\nB,"2 Side"\n')).toThrow('misplaced quote in the field that starts on line 2');
     expect(parseCsv('Hotel "A",5" pipe\n "x, y" ,z')).toEqual([['Hotel "A"', '5" pipe'], [' x, y ', 'z']]);
   });
+  it('stays fast on a one-megabyte field full of quotes', () => {
+    const t = performance.now();
+    expect(parseCsv('x"'.repeat(500_000))[0][0]).toHaveLength(1_000_000);
+    expect(performance.now() - t).toBeLessThan(5_000); // quadratic parsing takes far longer
+  });
   it('marks rows with more cells than the header', () => {
     const { records } = parseCsvObjects('name,address,price\nA,100 Main St, Apt 2,99\nB,"1 Side St, Apt 3",80\n');
     expect(records.map((r) => r.tooWide)).toEqual([true, false]);

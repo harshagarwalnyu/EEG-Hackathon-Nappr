@@ -8,6 +8,7 @@ export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
+  let blank = true; // the field holds only whitespace; tracked, because trimming it at every quote is quadratic
   let inQuotes = false;
   let line = 1;
   let quoteLine = 0;
@@ -25,20 +26,25 @@ export function parseCsv(text: string): string[][] {
           if (!/^[ \t]*(?:[,\r\n]|$)/.test(s.slice(i + 1, i + 50))) throw new CsvError(`The CSV has a misplaced quote in the field that starts on line ${quoteLine}.`);
         }
       } else field += c;
-    } else if (c === '"' && field.trim() === '') {
+    } else if (c === '"' && blank) {
       inQuotes = true;
+      blank = false;
       quoteLine = line;
-    }
-    else if (c === ',') {
+    } else if (c === ',') {
       row.push(field);
       field = '';
+      blank = true;
     } else if (c === '\n' || c === '\r') {
       if (c === '\r' && s[i + 1] === '\n') i++;
       row.push(field);
       field = '';
+      blank = true;
       rows.push(row);
       row = [];
-    } else field += c;
+    } else {
+      field += c;
+      if (c.trim() !== '') blank = false;
+    }
   }
   if (inQuotes) throw new CsvError(`The CSV has a quote on line ${quoteLine} that is never closed.`);
   if (field !== '' || row.length) {
