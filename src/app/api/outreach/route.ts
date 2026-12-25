@@ -6,5 +6,5 @@ import type { DraftsResponse } from '@/types/api';
 
 export const GET = route(async () => {
   const access = await getAccess();
-  return Response.json({ drafts: await listDrafts(getSql(), access.workspace.id) } satisfies DraftsResponse);
+  return Response.json({ drafts: await listDrafts(getSql(), access.workspace.id, !access.user) } satisfies DraftsResponse);
 });

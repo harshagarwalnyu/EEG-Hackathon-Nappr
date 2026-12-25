@@ -137,6 +137,19 @@ test('research → contacts with evidence; draft → edit → approve → export
   expect((await request.post('/api/outreach/export', { data: { draftIds: [draftId] } })).status()).toBe(409);
 });
 
+test('a contact added by hand is visible to members but not to anonymous visitors', async ({ request }) => {
+  await login(request);
+  const added = await request.post(`/api/hotels/${hotelId}/contacts`, { data: { name: 'Pat Realperson', email: 'pat@hotel.example' } });
+  expect(added.status(), await added.text()).toBe(200);
+  const paths = [`/api/hotels/${hotelId}`, '/api/outreach', '/api/pipeline'];
+  const read = async (r: typeof request) => (await Promise.all(paths.map(async (p) => (await r.get(p)).text()))).join();
+  const guest = await pwRequest.newContext({ baseURL: E2E.origin });
+  expect(await read(guest)).not.toMatch(/Realperson|pat@hotel/);
+  expect(await read(guest)).not.toContain(DEMO_USER);
+  expect(await read(request)).toContain('Pat Realperson');
+  await guest.dispose();
+});
+
 test('lead disposition is manual, persistent and not reset by research', async ({ request }) => {
   await login(request);
   expect((await request.patch(`/api/leads/${leadId}`, { data: { status: 'contacted' } })).status()).toBe(200);

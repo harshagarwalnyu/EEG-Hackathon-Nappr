@@ -7,7 +7,7 @@ import { LEAD_STATUSES, OPPORTUNITY_TYPES, type LeadStatus, type OpportunityType
 import { ApiError } from '../http';
 import type { Sql } from './client';
 import { loadComparisons } from './ingest';
-import { getDraftForLead } from './outreach';
+import { getDraftForLead, guestMaySee } from './outreach';
 import { hotelLifecycle } from './pipeline';
 
 export const INVENTORY_CAVEAT =
@@ -139,7 +139,7 @@ const latestSnapshot = (sql: Sql) => sql`
   ro.snapshot_id = (select r2.snapshot_id from rate_observations r2 join snapshots sn on sn.id = r2.snapshot_id
                     where r2.listing_id = l.id order by sn.observed_at desc limit 1)`;
 
-export async function hotelDetail(sql: Sql, ws: string, hotelId: string): Promise<HotelDetailResponse> {
+export async function hotelDetail(sql: Sql, ws: string, hotelId: string, guest = false): Promise<HotelDetailResponse> {
   const [hotel] = await sql`
     select id, name, address, latitude, longitude, market, brand, property_class, guest_rating, guest_rating_scale,
       quality_state, quality_reason, provenance, research, updated_at
@@ -158,14 +158,14 @@ export async function hotelDetail(sql: Sql, ws: string, hotelId: string): Promis
         from evidence e left join sources s on s.id = e.source_id
         where e.workspace_id = ${ws} and e.hotel_id = ${hotelId} order by e.observed_at desc limit 100`,
     sql`select id, name, title, email, linkedin_url, contact_route_url, verification_state, evidence_ids, origin, provenance, checked_at
-        from contacts where workspace_id = ${ws} and hotel_id = ${hotelId} order by (name is not null) desc, checked_at desc`,
+        from contacts c where workspace_id = ${ws} and hotel_id = ${hotelId} ${guest ? sql`and ${guestMaySee(sql)}` : sql``} order by (name is not null) desc, checked_at desc`,
     sql`${alertSelect(sql)} where a.workspace_id = ${ws} and a.hotel_id = ${hotelId} order by a.created_at desc limit 50`,
     sql`select ${RUN_COLS(sql)} from runs where workspace_id = ${ws} and job_type = 'research' and scope->>'hotelId' = ${hotelId}
         order by created_at desc limit 10`,
     sql`select count(*)::int as n from match_candidates m where m.workspace_id = ${ws} and m.resolution = 'pending'
           and m.candidates @> jsonb_build_array(jsonb_build_object('hotelId', ${hotelId}::text))`,
     loadComparisons(sql, ws, hotelId),
-    hotelLifecycle(sql, ws, hotelId),
+    hotelLifecycle(sql, ws, hotelId, guest),
   ]);
   return {
     hotel: hotel as unknown as HotelDetailResponse['hotel'],
@@ -177,7 +177,7 @@ export async function hotelDetail(sql: Sql, ws: string, hotelId: string): Promis
     comparisons,
     evidence: evidence as unknown as EvidenceItem[],
     contacts: contacts as unknown as ContactItem[],
-    draft: lead ? await getDraftForLead(sql, ws, lead.id) : null,
+    draft: lead ? await getDraftForLead(sql, ws, lead.id, guest) : null,
     alerts: alerts as unknown as AlertItem[],
     runs: runs as unknown as RunSummary[],
     pendingMatches: pm.n,

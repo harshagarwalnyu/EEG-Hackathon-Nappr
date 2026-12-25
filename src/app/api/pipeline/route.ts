@@ -5,5 +5,5 @@ import { route } from '@/lib/http';
 
 export const GET = route(async () => {
   const access = await getAccess();
-  return Response.json(await pipelineOverview(getSql(), access.workspace.id));
+  return Response.json(await pipelineOverview(getSql(), access.workspace.id, !access.user));
 });

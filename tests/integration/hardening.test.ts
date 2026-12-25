@@ -1,8 +1,10 @@
 // Regression tests for the security-review fixes that live in the database.
 import { describe, expect, it } from 'vitest';
-import { approveDraft, exportApproved, saveGeneratedDraft } from '../../src/lib/db/outreach';
+import { approveDraft, exportApproved, listDrafts, reserveGeneration, saveGeneratedDraft } from '../../src/lib/db/outreach';
+import { hotelLifecycle, pipelineOverview, transitionStage } from '../../src/lib/db/pipeline';
+import { hotelDetail } from '../../src/lib/db/queries';
 import { createRun } from '../../src/lib/jobs/queue';
-import { createTestWorkspace } from '../helpers/db';
+import { createTestLead, createTestWorkspace } from '../helpers/db';
 
 async function approvedDraft() {
   const t = await createTestWorkspace();
@@ -45,5 +47,44 @@ describe('one active job per user is atomic', () => {
     for (const r of results) if (r.status === 'rejected') expect(r.reason).toMatchObject({ code: 'job_active', status: 409 });
     const [{ n }] = await t.sql`select count(*)::int as n from runs where workspace_id = ${t.workspaceId}`;
     expect(n).toBe(1);
+  });
+});
+
+describe('guests do not see real people', () => {
+  async function withContact(origin: 'manual' | 'research', provenance: 'synthetic' | 'public') {
+    const t = await createTestWorkspace();
+    const lead = await createTestLead(t);
+    const [c] = await t.sql`insert into contacts (workspace_id, hotel_id, name, email, origin, provenance, dedupe_key)
+      values (${t.workspaceId}, ${lead.hotelId}, 'Pat Realperson', 'pat@hotel.example', ${origin}, ${provenance}, 'k') returning id`;
+    await saveGeneratedDraft(t.sql, t.workspaceId, lead.leadId, { subject: 'For Pat Realperson', body: 'Hello Pat Realperson, pat@hotel.example', evidenceIds: [], contactId: c.id, generatedBy: 'fixture' });
+    const read = async (guest: boolean) => JSON.stringify([await hotelDetail(t.sql, t.workspaceId, lead.hotelId, guest), await listDrafts(t.sql, t.workspaceId, guest)]);
+    return { guest: await read(true), member: await read(false) };
+  }
+  it.each([['manual', 'synthetic'], ['research', 'public']] as const)('hides a %s/%s contact and the draft that names them', async (origin, provenance) => {
+    const v = await withContact(origin, provenance);
+    expect(v.guest).not.toMatch(/Realperson|pat@hotel/);
+    expect(v.guest).toContain('Sign in to read this draft.');
+    expect(v.member).toContain('Hello Pat Realperson, pat@hotel.example');
+  });
+  it('still shows fictional fixture contacts', async () => {
+    expect((await withContact('research', 'synthetic')).guest).toContain('Hello Pat Realperson, pat@hotel.example');
+  });
+  it('hides staff emails in the pipeline history', async () => {
+    const t = await createTestWorkspace();
+    const { hotelId, leadId } = await createTestLead(t);
+    await transitionStage(t.sql, t.workspaceId, leadId, 'qualified', t.userId, { whop: null });
+    const read = async (guest: boolean) => JSON.stringify([await pipelineOverview(t.sql, t.workspaceId, guest), await hotelLifecycle(t.sql, t.workspaceId, hotelId, guest), await hotelDetail(t.sql, t.workspaceId, hotelId, guest)]);
+    expect(await read(true)).not.toContain('@test.example');
+    expect(await read(false)).toContain(`${t.userId}@test.example`);
+  });
+});
+
+describe('draft generation limit', () => {
+  it('forty simultaneous attempts reserve exactly thirty, per user', async () => {
+    const t = await createTestWorkspace();
+    const results = await Promise.allSettled(Array.from({ length: 40 }, () => reserveGeneration(t.sql, t.workspaceId, t.userId)));
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(30);
+    for (const r of results) if (r.status === 'rejected') expect(r.reason).toMatchObject({ code: 'rate_limited', status: 429 });
+    await reserveGeneration(t.sql, t.workspaceId, '00000000-0000-4000-8000-000000000001');
   });
 });

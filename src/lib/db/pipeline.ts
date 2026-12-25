@@ -119,16 +119,17 @@ export async function setLeadStatus(
   });
 }
 
-const lifecycleSelect = (sql: Sql) => sql`
-  select e.id, e.event_type, e.from_stage, e.to_stage, e.is_correction, e.occurred_at, m.email as actor_email,
+// Staff emails are for signed-in members only.
+const lifecycleSelect = (sql: Sql, guest: boolean) => sql`
+  select e.id, e.event_type, e.from_stage, e.to_stage, e.is_correction, e.occurred_at, ${guest ? sql`null` : sql`m.email`} as actor_email,
     e.hotel_id, h.name as hotel_name, d.status as whop_status
   from conversion_events e
   join hotels h on h.id = e.hotel_id
   left join workspace_members m on m.workspace_id = e.workspace_id and m.user_id = e.actor
   left join whop_deliveries d on d.event_id = e.id`;
 
-export async function hotelLifecycle(sql: Sql, workspaceId: string, hotelId: string): Promise<LifecycleEvent[]> {
-  return (await sql`${lifecycleSelect(sql)} where e.workspace_id = ${workspaceId} and e.hotel_id = ${hotelId}
+export async function hotelLifecycle(sql: Sql, workspaceId: string, hotelId: string, guest = false): Promise<LifecycleEvent[]> {
+  return (await sql`${lifecycleSelect(sql, guest)} where e.workspace_id = ${workspaceId} and e.hotel_id = ${hotelId}
     order by e.seq desc limit 100`) as unknown as LifecycleEvent[];
 }
 
@@ -139,7 +140,7 @@ const emptyCounts = (): FunnelCounts => ({
 const withRates = (c: FunnelCounts): FunnelRow => ({ ...c, ...funnelRates(c) });
 
 /** Pipeline board, performance and Whop delivery status. Everything is computed from Supabase. */
-export async function pipelineOverview(sql: Sql, workspaceId: string): Promise<PipelineResponse> {
+export async function pipelineOverview(sql: Sql, workspaceId: string, guest = false): Promise<PipelineResponse> {
   const [leads, perMarket, outreach, recentEvents, deliveries, failures] = await Promise.all([
     sql`select l.id as lead_id, l.hotel_id, h.name as hotel_name, h.market, h.provenance, l.score, l.status,
           l.pipeline_stage as stage, l.pipeline_stage_at as stage_at
@@ -168,7 +169,7 @@ export async function pipelineOverview(sql: Sql, workspaceId: string): Promise<P
         group by h.market`,
     sql`select event_type, count(*)::int as n from conversion_events
         where workspace_id = ${workspaceId} and event_type <> 'stage_changed' group by event_type`,
-    sql`${lifecycleSelect(sql)} where e.workspace_id = ${workspaceId} order by e.seq desc limit 25`,
+    sql`${lifecycleSelect(sql, guest)} where e.workspace_id = ${workspaceId} order by e.seq desc limit 25`,
     sql`select status, count(*)::int as n from whop_deliveries where workspace_id = ${workspaceId} group by status`,
     sql`select d.event_id, e.event_type, d.attempts, d.status, d.last_error as error, d.updated_at
         from whop_deliveries d join conversion_events e on e.id = d.event_id

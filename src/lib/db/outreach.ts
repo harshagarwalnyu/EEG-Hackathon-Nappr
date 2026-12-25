@@ -8,26 +8,48 @@ import { ApiError } from '../http';
 import { withTx, type Sql } from './client';
 import { recordEvent } from './pipeline';
 
-const DRAFT_SELECT = (sql: Sql) => sql`
-  select d.id, d.lead_id, l.hotel_id, h.name as hotel_name, d.contact_id, c.name as contact_name, c.email as contact_email,
-    d.subject, d.body, d.revision, d.status, d.approved_at, d.approved_revision, d.last_exported_at,
+// Guests (demo visitors who are not signed in) may only see fictional contacts from the fixture research,
+// never a person entered by hand or found by live research.
+export const guestMaySee = (sql: Sql) => sql`(c.origin <> 'manual' and c.provenance = 'synthetic')`;
+// A draft can repeat its recipient's details, so its text is hidden together with the recipient.
+const DRAFT_SELECT = (sql: Sql, guest = false) => {
+  const hide = guest ? sql`(c.id is not null and not ${guestMaySee(sql)})` : sql`false`;
+  return sql`
+  select d.id, d.lead_id, l.hotel_id, h.name as hotel_name, d.contact_id,
+    case when ${hide} then null else c.name end as contact_name, case when ${hide} then null else c.email end as contact_email,
+    case when ${hide} then 'Hidden' else d.subject end as subject,
+    case when ${hide} then 'Sign in to read this draft.' else d.body end as body, d.revision, d.status, d.approved_at, d.approved_revision, d.last_exported_at,
     d.evidence_ids, d.generated_by, h.provenance, d.updated_at
   from outreach_drafts d
   join leads l on l.id = d.lead_id
   join hotels h on h.id = l.hotel_id
   left join contacts c on c.id = d.contact_id`;
+};
 
-export async function listDrafts(sql: Sql, workspaceId: string): Promise<DraftItem[]> {
-  return (await sql`${DRAFT_SELECT(sql)} where d.workspace_id = ${workspaceId} order by d.updated_at desc limit 200`) as unknown as DraftItem[];
+export async function listDrafts(sql: Sql, workspaceId: string, guest = false): Promise<DraftItem[]> {
+  return (await sql`${DRAFT_SELECT(sql, guest)} where d.workspace_id = ${workspaceId} order by d.updated_at desc limit 200`) as unknown as DraftItem[];
 }
 export async function getDraft(sql: Sql, workspaceId: string, id: string): Promise<DraftItem> {
   const [d] = await sql`${DRAFT_SELECT(sql)} where d.workspace_id = ${workspaceId} and d.id = ${id}`;
   if (!d) throw new ApiError(404, 'not_found', 'Draft not found.');
   return d as unknown as DraftItem;
 }
-export async function getDraftForLead(sql: Sql, workspaceId: string, leadId: string): Promise<DraftItem | null> {
-  const [d] = await sql`${DRAFT_SELECT(sql)} where d.workspace_id = ${workspaceId} and d.lead_id = ${leadId}`;
+export async function getDraftForLead(sql: Sql, workspaceId: string, leadId: string, guest = false): Promise<DraftItem | null> {
+  const [d] = await sql`${DRAFT_SELECT(sql, guest)} where d.workspace_id = ${workspaceId} and d.lead_id = ${leadId}`;
   return (d as unknown as DraftItem) ?? null;
+}
+
+const MAX_GENERATIONS_PER_HOUR = 30;
+
+/** Cost guard. Counts the attempt before the LLM call, so failed and simultaneous requests use up quota too. */
+export async function reserveGeneration(sql: Sql, workspaceId: string, userId: string): Promise<void> {
+  await withTx(sql, async (tx) => {
+    await tx`select pg_advisory_xact_lock(hashtextextended(${`outreach.generate:${workspaceId}:${userId}`}, 0))`;
+    const [{ n }] = await tx`select count(*)::int as n from audit_events
+      where workspace_id = ${workspaceId} and actor = ${userId} and action = 'outreach.generate.attempt' and at > now() - interval '1 hour'`;
+    if (n >= MAX_GENERATIONS_PER_HOUR) throw new ApiError(429, 'rate_limited', `Draft generation is limited to ${MAX_GENERATIONS_PER_HOUR} per hour per user.`, 'Edit the existing draft, or try again later.');
+    await tx`insert into audit_events (workspace_id, actor, action, target_type) values (${workspaceId}, ${userId}, 'outreach.generate.attempt', 'outreach_drafts')`;
+  });
 }
 
 /** New draft = revision 1. Regeneration replaces the text, bumps the revision and clears approval. */
