@@ -112,12 +112,19 @@ export async function getAccess(): Promise<Access> {
   throw new ApiError(401, 'unauthenticated', 'Sign in to continue.', 'Sign in at /login.');
 }
 
-/** For mutations and job starts: signed-in member with a writing role, same-origin request. */
-export async function requireWrite(req: Request): Promise<Access & { user: NonNullable<Access['user']> }> {
+/** Browsers send Origin on every POST. A missing Origin is a non-browser client, which carries no visitor's cookies. */
+export function requireSameOrigin(req: Request): void {
   const origin = req.headers.get('origin');
-  if (origin && new URL(origin).host !== (req.headers.get('x-forwarded-host') ?? req.headers.get('host'))) {
+  if (origin === null) return;
+  // A sandboxed page sends the literal origin "null", which is not a URL.
+  if (!URL.canParse(origin) || new URL(origin).host !== (req.headers.get('x-forwarded-host') ?? req.headers.get('host'))) {
     throw new ApiError(403, 'bad_origin', 'Cross-site requests are not allowed.');
   }
+}
+
+/** For mutations and job starts: signed-in member with a writing role, same-origin request. */
+export async function requireWrite(req: Request): Promise<Access & { user: NonNullable<Access['user']> }> {
+  requireSameOrigin(req);
   const access = await getAccess();
   if (!access.user) throw new ApiError(401, 'unauthenticated', 'Sign in to make changes.', 'Sign in at /login.');
   if (!access.canWrite) throw new ApiError(403, 'read_only', 'Your role is read-only in this workspace.');

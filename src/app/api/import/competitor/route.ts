@@ -29,16 +29,18 @@ export const POST = route(async (req) => {
   if (parsed.observations.length === 0) {
     throw new ApiError(400, 'nothing_to_import', 'No valid rows to import.', 'Fix the rejected rows (see the preview) and upload again.');
   }
+  // A rejected row is a hotel we did not record, so its absence must not read as a removal.
+  const complete = b.complete && report.rejected === 0;
 
   const run = await createRun(sql, { workspaceId: ws, jobType: 'import_competitor', requestedBy: access.user.id, status: 'running',
-    scope: { sourceCode: b.sourceCode, provenance, complete: b.complete, snapshotKey: parsed.snapshotKey } });
+    scope: { sourceCode: b.sourceCode, provenance, complete, snapshotKey: parsed.snapshotKey } });
   await audit(ws, access.user.id, 'import.competitor', 'runs', run.id, { rows: report.input });
   const base = { coverage: null, providerMode: 'n/a' as const };
   try {
     await addEvent(sql, ws, run.id, 'validate', report.rejected ? 'warn' : 'ok', `Validated ${report.input} rows: ${report.accepted} accepted, ${report.rejected} rejected, ${report.duplicatesInFile} duplicate(s) in file.`);
     const r = await ingestObservations(sql, {
       workspaceId: ws, runId: run.id, sourceCode: b.sourceCode, observations: parsed.observations,
-      snapshot: { scopeKey: parsed.scopeKey, snapshotKey: parsed.snapshotKey, observedAt: parsed.observedAt, complete: b.complete, partial: false },
+      snapshot: { scopeKey: parsed.scopeKey, snapshotKey: parsed.snapshotKey, observedAt: parsed.observedAt, complete, partial: false },
     });
     await addEvent(sql, ws, run.id, 'ingest', 'ok', `Stored ${r.observationsInserted} new observations (${r.observationsDuplicate} already stored), ${r.matchesQueued} match(es) queued for review, ${r.alertsCreated} new alert(s).`);
     await finishRun(sql, ws, run.id, {
@@ -47,7 +49,7 @@ export const POST = route(async (req) => {
         observationsInserted: r.observationsInserted, observationsDuplicate: r.observationsDuplicate, listings: r.listingsUpserted,
         hotelsCreated: r.hotelsCreated, hotelsMatched: r.hotelsMatched, matchesQueued: r.matchesQueued, alertsCreated: r.alertsCreated },
       coverage: { scope: `${b.sourceCode} / ${parsed.scopeKey}`, sourcesAttempted: [b.sourceCode], sourcesSucceeded: [b.sourceCode], observedAt: parsed.observedAt,
-        complete: b.complete, limitations: b.complete ? [] : ['Not declared a complete scan: missing listings are not evidence of removal.'], partialFailures: [] },
+        complete, limitations: complete ? [] : [`${b.complete ? `Not treated as a complete scan because ${report.rejected} row(s) were rejected` : 'Not declared a complete scan'}: missing listings are not evidence of removal.`], partialFailures: [] },
       result: { hotelIds: r.hotelIds, leadIds: r.leadIds },
     });
   } catch (e) {

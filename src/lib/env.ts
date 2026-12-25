@@ -60,6 +60,7 @@ export const LIMITS = {
   maxCandidatesPerRun: 15,
   maxConcurrentExternalCalls: 2,
   maxActiveJobsPerUser: 1,
+  maxPaidRunsPerHour: 10, // per user; live research only
   externalTimeoutMs: 20_000,
   maxFetchBytes: 400_000,
   jobDeadlineMs: 10 * 60_000, // below Netlify's 15 min background limit

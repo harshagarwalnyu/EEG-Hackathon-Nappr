@@ -2,7 +2,7 @@
 // shared secret, the worker claims it atomically (queued -> running), executes the
 // handler, and persists a terminal state. Nothing relies on in-memory state.
 import type { JobContext, JobHandler, JobResult, RunRow } from '../../types/contracts';
-import type { JobType } from '../../types/domain';
+import { SOURCE_CODES, type JobType } from '../../types/domain';
 import { getSql, type Sql } from '../db/client';
 import { env, LIMITS } from '../env';
 import { ApiError } from '../http';
@@ -30,6 +30,17 @@ export async function failExpiredRuns(sql: Sql, workspaceId: string) {
 
 export async function addEvent(sql: Sql, workspaceId: string, runId: string, stage: string, status: 'info' | 'ok' | 'warn' | 'error', message: string) {
   await sql`insert into run_events (workspace_id, run_id, stage, status, message) values (${workspaceId}, ${runId}, ${stage}, ${status}, ${message.slice(0, 500)})`;
+}
+
+export const isResearchRun = (jobType: JobType, scope: Record<string, unknown>) =>
+  jobType === 'discover' || jobType === 'research' || (jobType === 'refresh' && scope.sourceCode === SOURCE_CODES.research);
+
+/** Cost guard for runs that call paid providers. Needs no lock: runs_one_active_per_user already serializes a user's runs. */
+export async function assertPaidRunQuota(sql: Sql, workspaceId: string, userId: string): Promise<void> {
+  const [{ n }] = await sql`select count(*)::int as n from runs
+    where workspace_id = ${workspaceId} and requested_by = ${userId} and created_at > now() - interval '1 hour'
+      and (job_type in ('discover', 'research') or (job_type = 'refresh' and scope->>'sourceCode' = ${SOURCE_CODES.research}))`;
+  if (n >= LIMITS.maxPaidRunsPerHour) throw new ApiError(429, 'rate_limited', `Live research is limited to ${LIMITS.maxPaidRunsPerHour} runs per hour per user.`, 'Try again later.');
 }
 
 export async function createRun(

@@ -1,22 +1,34 @@
 // Minimal RFC 4180 CSV reader/writer shared by imports and export. No dependency.
 
-/** Parse CSV text into rows of strings. Handles quotes, escaped quotes, CRLF and a BOM. */
+/** The file cannot be read safely. Messages never contain cell contents. */
+export class CsvError extends Error {}
+
+/** Parse CSV text into rows of strings. Handles quotes, escaped quotes, CRLF and a BOM. A stray quote is an error, because it would swallow the rows after it. */
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
   let inQuotes = false;
+  let line = 1;
+  let quoteLine = 0;
   const s = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
+    if (c === '\n' || (c === '\r' && s[i + 1] !== '\n')) line++;
     if (inQuotes) {
       if (c === '"') {
         if (s[i + 1] === '"') {
           field += '"';
           i++;
-        } else inQuotes = false;
+        } else {
+          inQuotes = false;
+          if (!/^[ \t]*(?:[,\r\n]|$)/.test(s.slice(i + 1, i + 50))) throw new CsvError(`The CSV has a misplaced quote in the field that starts on line ${quoteLine}.`);
+        }
       } else field += c;
-    } else if (c === '"') inQuotes = true;
+    } else if (c === '"' && field.trim() === '') {
+      inQuotes = true;
+      quoteLine = line;
+    }
     else if (c === ',') {
       row.push(field);
       field = '';
@@ -28,6 +40,7 @@ export function parseCsv(text: string): string[][] {
       row = [];
     } else field += c;
   }
+  if (inQuotes) throw new CsvError(`The CSV has a quote on line ${quoteLine} that is never closed.`);
   if (field !== '' || row.length) {
     row.push(field);
     rows.push(row);
@@ -35,14 +48,16 @@ export function parseCsv(text: string): string[][] {
   return rows.filter((r) => r.some((f) => f.trim() !== ''));
 }
 
-/** Parse into objects keyed by lower-cased, trimmed header names. `row` is the 1-based data row number. */
-export function parseCsvObjects(text: string): { headers: string[]; records: { row: number; values: Record<string, string> }[] } {
+/** Parse into objects keyed by lower-cased, trimmed header names. `row` is the 1-based data row number.
+ * `tooWide` marks a row with more cells than the header: its values are shifted, so importers must reject it. */
+export function parseCsvObjects(text: string): { headers: string[]; records: { row: number; tooWide: boolean; values: Record<string, string> }[] } {
   const [head, ...body] = parseCsv(text);
   const headers = (head ?? []).map((h) => h.trim().toLowerCase());
   return {
     headers,
     records: body.map((r, i) => ({
       row: i + 1,
+      tooWide: r.length > headers.length,
       values: Object.fromEntries(headers.map((h, j) => [h, (r[j] ?? '').trim()])),
     })),
   };

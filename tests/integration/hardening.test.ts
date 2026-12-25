@@ -2,8 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import { approveDraft, editDraft, exportApproved, listDrafts, reserveGeneration, saveGeneratedDraft } from '../../src/lib/db/outreach';
 import { hotelLifecycle, pipelineOverview, transitionStage } from '../../src/lib/db/pipeline';
-import { hotelDetail } from '../../src/lib/db/queries';
-import { createRun } from '../../src/lib/jobs/queue';
+import { ingestObservations, loadHotelListings, unmatchListing } from '../../src/lib/db/ingest';
+import { dashboard, hotelDetail, listLeads } from '../../src/lib/db/queries';
+import { assertPaidRunQuota, createRun, isResearchRun } from '../../src/lib/jobs/queue';
+import { leadsQuery } from '../../src/types/api';
+import type { SourceObservation } from '../../src/types/domain';
 import { createTestLead, createTestWorkspace } from '../helpers/db';
 
 async function approvedDraft() {
@@ -125,5 +128,71 @@ describe('draft generation limit', () => {
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(30);
     for (const r of results) if (r.status === 'rejected') expect(r.reason).toMatchObject({ code: 'rate_limited', status: 429 });
     await reserveGeneration(t.sql, t.workspaceId, '00000000-0000-4000-8000-000000000001');
+  });
+});
+
+describe('live research limit', () => {
+  it('blocks the eleventh paid run in an hour, per user, and ignores unpaid and old runs', async () => {
+    const t = await createTestWorkspace();
+    const add = (n: number, jobType: string, scope: object, age = '0 minutes') => t.sql`insert into runs (workspace_id, job_type, requested_by, scope, status, created_at)
+      select ${t.workspaceId}, ${jobType}, ${t.userId}, ${t.sql.json(scope as never)}, 'failed', now() - ${age}::interval from generate_series(1, ${n})`;
+    await add(20, 'refresh', { sourceCode: 'dayuse' });
+    await add(20, 'discover', { market: 'midtown' }, '61 minutes');
+    await add(4, 'discover', { market: 'midtown' });
+    await add(4, 'research', {});
+    await add(1, 'refresh', { sourceCode: 'string_research', market: 'midtown' });
+    await assertPaidRunQuota(t.sql, t.workspaceId, t.userId);
+    await add(1, 'research', {});
+    await expect(assertPaidRunQuota(t.sql, t.workspaceId, t.userId)).rejects.toMatchObject({ code: 'rate_limited', status: 429 });
+    await assertPaidRunQuota(t.sql, t.workspaceId, '00000000-0000-4000-8000-000000000001');
+  });
+  it('counts only runs that can call a paid provider', () => {
+    expect([isResearchRun('discover', {}), isResearchRun('research', {}), isResearchRun('refresh', { sourceCode: 'string_research' })]).toEqual([true, true, true]);
+    expect([isResearchRun('refresh', { sourceCode: 'dayuse' }), isResearchRun('import_competitor', {})]).toEqual([false, false]);
+  });
+});
+
+describe('numbers agree between pages', () => {
+  it('counts a LinkedIn-only contact and keeps a lead whose coverage equals the filter', async () => {
+    const t = await createTestWorkspace();
+    const { hotelId, leadId } = await createTestLead(t);
+    await t.sql`insert into contacts (workspace_id, hotel_id, linkedin_url, provenance, dedupe_key) values (${t.workspaceId}, ${hotelId}, 'https://www.linkedin.com/company/example', 'synthetic', 'k')`;
+    await t.sql`update leads set coverage = 0.65 where id = ${leadId}`;
+    expect((await dashboard(t.sql, t.workspaceId)).counts.contactRoutes).toBe(1);
+    const total = async (q: object) => (await listLeads(t.sql, t.workspaceId, leadsQuery.parse(q))).total;
+    expect(await total({ contact: 'business_route' })).toBe(1);
+    expect(await total({ minCoverage: '0.65' })).toBe(1);
+    expect(await total({ minCoverage: '0.66' })).toBe(0);
+  });
+
+  const AT = '2026-12-12T15:00:00.000Z';
+  const observation = (hotelName: string, observedAt: string, day: string): SourceObservation => ({
+    sourceCode: 'dayuse', provenance: 'synthetic', externalHotelId: hotelName, hotelName, address: `${hotelName.length} Test St, New York, NY 10001`, latitude: null, longitude: null,
+    brand: null, hotelClass: 4, guestRating: null, guestRatingScale: null, platform: 'dayuse', productType: 'day_room', sourceUrl: null, observedAt,
+    offer: { serviceDate: day, checkInUtc: `${day}T15:00:00.000Z`, checkOutUtc: `${day}T21:00:00.000Z`, roomCategory: 'king', feeBasis: 'all_in', priceCents: 9900, currency: 'USD', availability: 'available' },
+  });
+  const ingest = (t: Awaited<ReturnType<typeof createTestWorkspace>>, scopeKey: string, observedAt: string, observations: SourceObservation[]) =>
+    ingestObservations(t.sql, { workspaceId: t.workspaceId, runId: null, sourceCode: 'dayuse', observations, snapshot: { scopeKey, snapshotKey: `${scopeKey}-${observedAt}`, observedAt, complete: false, partial: false } });
+
+  it('uses the newer of two snapshots taken at the same moment, on every page', async () => {
+    const t = await createTestWorkspace();
+    const r = await ingest(t, 'market:midtown', AT, [observation('Quillmoor Hotel', AT, '2026-12-14')]);
+    await ingest(t, 'all', AT, [observation('Quillmoor Hotel', AT, '2026-12-15')]);
+    const d = await hotelDetail(t.sql, t.workspaceId, r.hotelIds[0]);
+    expect(d.observations.map((o) => o.serviceDate)).toEqual(['2026-12-15']);
+    expect((await loadHotelListings(t.sql, t.workspaceId, r.hotelIds[0])).flatMap((l) => l.offers.map((o) => o.serviceDate))).toEqual(['2026-12-15']);
+  });
+
+  it('withdraws the new-listing opportunity when the listing is un-matched', async () => {
+    const t = await createTestWorkspace();
+    const later = '2026-12-13T15:00:00.000Z';
+    await ingest(t, 'all', AT, [observation('Quillmoor Hotel', AT, '2026-12-14')]);
+    await ingest(t, 'all', later, [observation('Quillmoor Hotel', later, '2026-12-14'), observation('Bexley Tower', later, '2026-12-14')]);
+    const status = async () => (await t.sql`select o.status, o.hotel_id from opportunities o join hotels h on h.id = o.hotel_id where o.workspace_id = ${t.workspaceId} and o.type = 'new_competitor_listing' and h.name = 'Bexley Tower'`)[0];
+    const before = await status();
+    expect(before.status).toBe('open');
+    const [l] = await t.sql`select id from listings where hotel_id = ${before.hotelId}`;
+    await unmatchListing(t.sql, { workspaceId: t.workspaceId, listingId: l.id, reviewer: t.userId });
+    expect((await status()).status).toBe('stale');
   });
 });

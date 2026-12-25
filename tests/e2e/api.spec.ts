@@ -49,6 +49,12 @@ test('cross-site mutation is rejected even with a valid session', async ({ reque
   await login(request);
   const res = await request.post('/api/runs/discover', { data: { market: 'midtown' }, headers: { origin: 'https://evil.example' } });
   expect(res.status()).toBe(403);
+  for (const origin of ['https://evil.example', 'null']) {
+    const headers = { origin };
+    expect((await request.post('/api/auth/login', { data: { email: DEMO_USER, password: E2E.password }, headers })).status()).toBe(403);
+    expect((await request.post('/api/auth/logout', { headers })).status()).toBe(403);
+    expect((await request.post('/api/runs/discover', { data: { market: 'midtown' }, headers })).status()).toBe(403);
+  }
 });
 
 test('discover (fixture provider) → persisted run, events, evidence-backed leads', async ({ request }) => {
@@ -243,6 +249,12 @@ test('competitor CSV import: preview, commit, and idempotent replay', async ({ r
   expect(run2.counts.observationsDuplicate).toBe(preview.report.accepted);
   expect(run2.counts.alertsCreated).toBe(0);
 
+  // a file with a rejected row is never stored as a complete scan, whatever the user declared
+  const third = await (await request.post('/api/import/competitor', { data: { ...data, complete: true, commit: true } })).json();
+  const run3 = await (await request.get(`/api/runs/${third.runId}`)).json();
+  expect(run3.coverage.complete).toBe(false);
+  expect(run3.coverage.limitations[0]).toContain('row(s) were rejected');
+
   const bad = await request.post('/api/import/competitor', { data: { ...data, sourceCode: 'partner_feed', commit: true } });
   expect(bad.status()).toBe(400);
 });
@@ -269,6 +281,9 @@ test('bad inputs return stable, sanitized errors', async ({ request }) => {
   const noHeaders = await request.post('/api/import/competitor', { data: { csv: 'foo,bar\n1,2\n', sourceCode: 'dayuse', provenance: 'synthetic', commit: false } });
   expect(noHeaders.status()).toBe(400);
   expect((await noHeaders.json()).error.code).toBe('invalid_csv');
+  const unclosed = await request.post('/api/import/competitor', { data: { csv: 'observed_at,hotel_name\n2026-12-12T15:00:00Z,"A\n2026-12-12T15:00:00Z,B\n', sourceCode: 'dayuse', provenance: 'synthetic', commit: false } });
+  expect(unclosed.status()).toBe(400);
+  expect((await unclosed.json()).error.message).toContain('never closed');
   const gone = await request.post('/api/matches/00000000-0000-4000-8000-000000000000/resolve', { data: { action: 'keep_separate' } });
   expect(gone.status()).toBe(404);
   const body = await gone.json();

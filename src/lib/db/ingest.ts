@@ -251,6 +251,11 @@ export const ingestObservations: IngestObservations = (sql, input) =>
 
 // ---------------------------------------------------------------- recompute
 
+/** Limits `rate_observations ro` to each listing's newest snapshot that has offers. Exactly one, so pages and comparisons agree when two share a time. */
+export const latestSnapshot = (sql: Sql) => sql`
+  ro.snapshot_id = (select r2.snapshot_id from rate_observations r2 join snapshots s2 on s2.id = r2.snapshot_id
+                    where r2.listing_id = ro.listing_id order by s2.observed_at desc, s2.created_at desc, s2.id desc limit 1)`;
+
 /** Listings of a hotel with the offers of each listing's latest snapshot. */
 export async function loadHotelListings(sql: Sql, workspaceId: string, hotelId: string): Promise<OppListing[]> {
   const listings = await sql`select l.id, l.platform, l.product_type, l.provenance, s.code as source_code, s.role as source_role
@@ -258,9 +263,8 @@ export async function loadHotelListings(sql: Sql, workspaceId: string, hotelId: 
   // ponytail: "latest snapshot that has offers for the listing"; a partial latest snapshot hides older offers it did not re-observe.
   const obs = await sql`select ro.listing_id, ro.service_date, ro.check_in_utc, ro.check_out_utc, ro.room_category, ro.fee_basis,
       ro.price_cents, ro.currency, ro.availability, ro.observed_at
-    from rate_observations ro join listings l on l.id = ro.listing_id join snapshots sn on sn.id = ro.snapshot_id
-    where l.workspace_id = ${workspaceId} and l.hotel_id = ${hotelId}
-      and sn.observed_at = (select max(sn2.observed_at) from rate_observations ro2 join snapshots sn2 on sn2.id = ro2.snapshot_id where ro2.listing_id = ro.listing_id)`;
+    from rate_observations ro join listings l on l.id = ro.listing_id
+    where l.workspace_id = ${workspaceId} and l.hotel_id = ${hotelId} and ${latestSnapshot(sql)}`;
   return listings.map((l) => ({
     sourceCode: l.sourceCode, sourceRole: l.sourceRole, platform: l.platform, productType: l.productType, provenance: l.provenance,
     offers: obs.filter((o) => o.listingId === l.id).map((o): Offer => ({
@@ -387,7 +391,8 @@ async function diffSnapshotAlerts(sql: Sql, ws: string, source: SourceRow, snap:
             caveat: 'First observation within comparable successful collections, not proof the hotel was newly onboarded.',
             observedOn: source.code,
           })}, ${snap.provenance}, ${opportunityFingerprint(l.hotelId, 'new_competitor_listing', source.code)}, ${snap.observedAt}, ${snap.observedAt})
-          on conflict (workspace_id, fingerprint) do update set last_observed_at = greatest(opportunities.last_observed_at, excluded.last_observed_at)
+          on conflict (workspace_id, fingerprint) do update set last_observed_at = greatest(opportunities.last_observed_at, excluded.last_observed_at),
+            status = case when opportunities.status = 'stale' then 'open' else opportunities.status end
           returning id`;
         opportunityId = opp.id;
       }
@@ -489,6 +494,10 @@ export const unmatchListing: UnmatchListing = (sql, input) =>
       returning id`;
     await tx`insert into audit_events (workspace_id, actor, target_type, target_id, action, metadata)
       values (${ws}, ${input.reviewer}, 'listing', ${l.id}, 'match.unmatch', ${tx.json({ previousHotelId: l.hotelId })})`;
+    // recomputeHotel does not re-derive this type, so withdraw it here when the source has no other listing on the hotel.
+    await tx`update opportunities set status = 'stale' where workspace_id = ${ws} and hotel_id = ${l.hotelId} and status = 'open'
+      and type = 'new_competitor_listing' and details->>'observedOn' = (select code from sources where id = ${l.sourceId})
+      and not exists (select 1 from listings o where o.workspace_id = ${ws} and o.hotel_id = ${l.hotelId} and o.source_id = ${l.sourceId})`;
     await recomputeHotel(tx, ws, l.hotelId);
     return { matchId: mc.id };
   });

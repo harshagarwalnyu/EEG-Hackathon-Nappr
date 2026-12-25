@@ -5,7 +5,7 @@ import { audit } from '../auth';
 import { getSql } from '../db/client';
 import { ApiError } from '../http';
 import { researchCapability } from '../sources/capability';
-import { createRun, dispatchRun } from './queue';
+import { assertPaidRunQuota, createRun, dispatchRun, isResearchRun } from './queue';
 
 export function requireResearchConfigured() {
   const cap = researchCapability();
@@ -21,6 +21,7 @@ export async function startRun(
   retryOf: string | null = null,
 ): Promise<Response> {
   const sql = getSql();
+  if (researchCapability().status === 'live configured' && isResearchRun(jobType, scope)) await assertPaidRunQuota(sql, access.workspace.id, access.user.id);
   const run = await createRun(sql, { workspaceId: access.workspace.id, jobType, requestedBy: access.user.id, scope, retryOf });
   await audit(access.workspace.id, access.user.id, `run.${jobType}.start`, 'runs', run.id);
   await dispatchRun(sql, access.workspace.id, run.id);

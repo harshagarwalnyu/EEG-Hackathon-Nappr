@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { ZodError, type ZodType } from 'zod';
 import { DomainError } from './db/ingest';
-import { CsvHeaderError } from './sources/csv-inventory';
+import { CsvError } from './csv';
 
 export class ApiError extends Error {
   constructor(
@@ -37,8 +37,8 @@ export function route<C = unknown>(fn: Handler<C>): Handler<C> {
         const status = code.endsWith('_not_found') || code === 'unknown_source' ? 404 : 409;
         return Response.json({ error: { code, message: e.message, correlationId, nextAction: 'Reload the page to see the current state.' } }, { status });
       }
-      if (e instanceof CsvHeaderError) {
-        return Response.json({ error: { code: 'invalid_csv', message: e.message, correlationId, nextAction: 'Download the template and match its column names.' } }, { status: 400 });
+      if (e instanceof CsvError) {
+        return Response.json({ error: { code: 'invalid_csv', message: e.message, correlationId, nextAction: 'Correct the file, or compare it with the template, then upload it again.' } }, { status: 400 });
       }
       // Log the message only (no request bodies, no rows).
       console.error(`[${correlationId}] ${new URL(req.url).pathname}: ${e instanceof Error ? e.message : 'unknown error'}`);

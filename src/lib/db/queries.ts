@@ -6,7 +6,7 @@ import type {
 import { LEAD_STATUSES, OPPORTUNITY_TYPES, type LeadStatus, type OpportunityType } from '../../types/domain';
 import { ApiError } from '../http';
 import type { Sql } from './client';
-import { loadComparisons } from './ingest';
+import { latestSnapshot, loadComparisons } from './ingest';
 import { getDraftForLead, guestMaySee } from './outreach';
 import { hotelLifecycle } from './pipeline';
 
@@ -56,7 +56,7 @@ export async function dashboard(sql: Sql, ws: string): Promise<DashboardResponse
       (select count(*)::int from alerts where workspace_id = ${ws} and state = 'new') as alerts_new,
       (select count(distinct hotel_id)::int from contacts where workspace_id = ${ws} and name is not null) as contacts_named,
       (select count(distinct hotel_id)::int from contacts c where workspace_id = ${ws} and name is null
-         and (email is not null or contact_route_url is not null)
+         and (email is not null or contact_route_url is not null or linkedin_url is not null)
          and not exists (select 1 from contacts n where n.hotel_id = c.hotel_id and n.name is not null)) as contact_routes`,
     sql`select status, count(*)::int as n from leads where workspace_id = ${ws} group by status`,
     sql`select type, count(*)::int as n from opportunities where workspace_id = ${ws} and status = 'open' group by type`,
@@ -112,7 +112,7 @@ export async function listLeads(sql: Sql, ws: string, f: LeadFilters): Promise<L
       ${f.status ? sql`and status = ${f.status}` : sql``}
       ${f.type ? sql`and ${f.type} = any(opportunity_types)` : sql``}
       ${f.minScore !== undefined ? sql`and score >= ${f.minScore}` : sql``}
-      ${f.minCoverage !== undefined ? sql`and coverage >= ${f.minCoverage}` : sql``}
+      ${f.minCoverage !== undefined ? sql`and coverage >= ${f.minCoverage}::real` : sql``}
       ${f.contact ? sql`and contact_state = ${f.contact}` : sql``}`;
   // Evidence-poor leads (coverage < 0.75) and unscored leads always rank after well-covered ones.
   const order =
@@ -135,9 +135,6 @@ const obsSelect = (sql: Sql) => sql`
   join sources s on s.id = l.source_id
   left join hotels h on h.id = l.hotel_id`;
 // newest snapshot that has offers for the listing
-const latestSnapshot = (sql: Sql) => sql`
-  ro.snapshot_id = (select r2.snapshot_id from rate_observations r2 join snapshots sn on sn.id = r2.snapshot_id
-                    where r2.listing_id = l.id order by sn.observed_at desc limit 1)`;
 
 export async function hotelDetail(sql: Sql, ws: string, hotelId: string, guest = false): Promise<HotelDetailResponse> {
   const [hotel] = await sql`

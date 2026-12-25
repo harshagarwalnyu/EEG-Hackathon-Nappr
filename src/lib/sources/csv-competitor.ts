@@ -14,7 +14,7 @@ import { parseCsvObjects } from '../csv';
 import { fingerprint } from '../domain/fingerprint';
 import { parseUtc } from '../domain/normalize';
 import { MARKETS, sourceObservationSchema, type Market, type Provenance, type SourceObservation } from '../../types/domain';
-import { aliasReader, parseNumber, parseOffer } from './csv-inventory';
+import { TOO_WIDE, aliasReader, parseNumber, parseOffer } from './csv-inventory';
 
 const COLS = {
   observedAt: ['observed_at'], hotelName: ['hotel_name', 'name'], sourceCode: ['source_code'], address: ['address'],
@@ -56,11 +56,12 @@ export function parseCompetitorCsv(
   const markets = new Set<string>();
   let maxObserved = '';
 
-  for (const { row, values: v } of records) {
+  for (const { row, tooWide, values: v } of records) {
     const rowSource = c.get(v, 'sourceCode').toLowerCase();
-    if (rowSource && rowSource !== opts.sourceCode) { report.skippedOtherSource++; continue; }
+    if (!tooWide && rowSource && rowSource !== opts.sourceCode) { report.skippedOtherSource++; continue; }
     report.input++;
     const fail = (reason: string) => { report.rejected++; if (report.errors.length < 50) report.errors.push({ row, reason }); };
+    if (tooWide) { fail(TOO_WIDE); continue; }
     const hotelName = c.get(v, 'hotelName');
     if (!hotelName) { fail('Missing hotel_name'); continue; }
     if (/^example\b/i.test(hotelName)) { fail('Template example row'); continue; }

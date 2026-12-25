@@ -1,7 +1,7 @@
 // Founder inventory CSVs (hotels + rates) -> normalized observations.
 // Real headers are unknown until an authorized import, so each logical field accepts aliases.
 // Error reasons never contain raw row content.
-import { parseCsvObjects } from '../csv';
+import { CsvError, parseCsvObjects } from '../csv';
 import { fingerprint } from '../domain/fingerprint';
 import { nyServiceDate, parseUtc } from '../domain/normalize';
 import type { Availability, FeeBasis, Provenance, SourceObservation } from '../../types/domain';
@@ -33,7 +33,8 @@ export const INVENTORY_ALIASES = {
 } as const;
 type Field = keyof typeof INVENTORY_ALIASES;
 
-export class CsvHeaderError extends Error {}
+export class CsvHeaderError extends CsvError {}
+export const TOO_WIDE = 'More columns than the header (put quotes around values that contain a comma)';
 export interface CsvRowError {
   file: 'hotels' | 'rates';
   row: number;
@@ -117,8 +118,9 @@ export function parseInventoryCsvs(
   type HotelBase = Omit<SourceObservation, 'offer' | 'observedAt' | 'platform'> & { platform: string | null };
   const hotels = new Map<string, HotelBase>();
   let hotelsRejected = 0;
-  for (const { row, values: v } of h.records) {
+  for (const { row, tooWide, values: v } of h.records) {
     const fail = (reason: string) => (hotelsRejected++, reject('hotels', row, reason));
+    if (tooWide) { fail(TOO_WIDE); continue; }
     const id = hr.get(v, 'hotelId');
     const name = hr.get(v, 'name');
     if (!id) { fail('Missing hotel_id'); continue; }
@@ -164,8 +166,9 @@ export function parseInventoryCsvs(
   const seen = new Set<string>();
   const offers: { hotelId: string; platform: string | null; observedAt: string | null; offer: NonNullable<SourceObservation['offer']> }[] = [];
   let maxObserved: string | null = null;
-  for (const { row, values: v } of r.records) {
+  for (const { row, tooWide, values: v } of r.records) {
     const fail = (reason: string) => (stats.rejected++, reject('rates', row, reason));
+    if (tooWide) { fail(TOO_WIDE); continue; }
     if (rr.get(v, 'category').toLowerCase() !== 'leisure') { stats.filteredNonLeisure++; continue; }
     const hotelId = rr.get(v, 'hotelId');
     if (!hotels.has(hotelId)) { stats.unmatchedHotelId++; fail('hotel_id not found among accepted hotels'); continue; }

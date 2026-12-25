@@ -81,3 +81,12 @@ describe('parseCompetitorCsv', () => {
     expect(parse(`observed_at,hotel_name,market\n${row('midtown')}\n${row('jfk')}\n`).scopeKey).toBe('all');
   });
 });
+
+describe('rows shifted by an unquoted comma', () => {
+  it('are rejected by both importers', () => {
+    const c = parseCompetitorCsv('observed_at,hotel_name,address\n2026-12-12T15:00:00Z,A,1 Main St, Apt 2\n2026-12-12T15:00:00Z,B,"2 Main St, Apt 3"\n', { sourceCode: 'dayuse', provenance: 'synthetic' });
+    expect(c.report).toMatchObject({ accepted: 1, rejected: 1, errors: [{ row: 1, reason: expect.stringContaining('More columns than the header') }] });
+    const i = parseInventoryCsvs('hotel_id,name,address\n1,A,1 Main St, Apt 2\n2,B,2 Main St\n', 'hotel_id,product_category,price,date\n2,leisure,1,299,2026-12-14\n2,leisure,99,2026-12-14\n', { sourceCode: 'partner_feed', provenance: 'synthetic' });
+    expect(i.report).toMatchObject({ hotels: { accepted: 1, rejected: 1 }, rates: { accepted: 1, rejected: 1 } });
+  });
+});

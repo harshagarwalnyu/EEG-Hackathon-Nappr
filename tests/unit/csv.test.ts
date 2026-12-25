@@ -9,7 +9,16 @@ describe('csv', () => {
   it('maps rows to lower-cased headers with 1-based row numbers', () => {
     const { headers, records } = parseCsvObjects(' Hotel_ID ,Name\n7, Foo \n');
     expect(headers).toEqual(['hotel_id', 'name']);
-    expect(records).toEqual([{ row: 1, values: { hotel_id: '7', name: 'Foo' } }]);
+    expect(records).toEqual([{ row: 1, tooWide: false, values: { hotel_id: '7', name: 'Foo' } }]);
+  });
+  it('rejects a stray quote instead of swallowing the rows after it', () => {
+    expect(() => parseCsv('name,address\nA,"100 Main\nB,2 Side\n')).toThrow('line 2 that is never closed');
+    expect(() => parseCsv('name,address\nA,"100 Main\nB,"2 Side"\n')).toThrow('misplaced quote in the field that starts on line 2');
+    expect(parseCsv('Hotel "A",5" pipe\n "x, y" ,z')).toEqual([['Hotel "A"', '5" pipe'], [' x, y ', 'z']]);
+  });
+  it('marks rows with more cells than the header', () => {
+    const { records } = parseCsvObjects('name,address,price\nA,100 Main St, Apt 2,99\nB,"1 Side St, Apt 3",80\n');
+    expect(records.map((r) => r.tooWide)).toEqual([true, false]);
   });
   it('neutralizes formula triggers, including after leading whitespace/control characters', () => {
     for (const bad of ['=1+1', '+1', '-1', '@SUM(A1)', '  =cmd', '\t=1', '\r=1', '\u0000=1', '|calc', '\n@x']) {
